@@ -5,8 +5,14 @@
   "installCommand": "",
   "outputDirectory": ".",
   "functions": {
-    "api/[...path].mjs": {
+    "api/proxy.mjs": {
       "maxDuration": 60
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/proxy?__proxy_path=$1"
+    }
+  ]
 }

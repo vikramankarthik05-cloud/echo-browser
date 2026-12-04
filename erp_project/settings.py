@@ -252,19 +252,25 @@ CORS_ALLOW_CREDENTIALS = True
 _cors_env = os.environ.get("CORS_ALLOWED_ORIGINS", "").strip()
 if _cors_env:
     CORS_ALLOWED_ORIGINS = [u.strip() for u in _cors_env.split(",") if u.strip()]
-else:
+elif DEBUG:
     CORS_ALLOWED_ORIGIN_REGEXES = [
         r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     ]
+else:
+    CORS_ALLOWED_ORIGINS = []
 
-CSRF_TRUSTED_ORIGINS = [
-    "http://localhost:8000",
-    "http://127.0.0.1:8000",
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+CSRF_TRUSTED_ORIGINS = (
+    [
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+    if DEBUG
+    else []
+)
 _csrf_env = os.environ.get("CSRF_TRUSTED_ORIGINS", "").strip()
 if _csrf_env:
     CSRF_TRUSTED_ORIGINS.extend([u.strip() for u in _csrf_env.split(",") if u.strip()])

@@ -18,7 +18,18 @@ function errorResponse(status, detail) {
 export default {
   async fetch(request) {
     const requestUrl = new URL(request.url);
-    if (!requestUrl.pathname.startsWith("/api/")) {
+    const forwardParams = new URLSearchParams(requestUrl.searchParams);
+
+    let backendPath = requestUrl.pathname;
+    if (forwardParams.has("__proxy_path")) {
+      const rawSubpath = forwardParams.get("__proxy_path") || "";
+      forwardParams.delete("__proxy_path");
+      backendPath = `/api/${rawSubpath.replace(/^\/+/, "")}`;
+    } else if (backendPath === "/api/proxy") {
+      return errorResponse(404, "Not found.");
+    }
+
+    if (!backendPath.startsWith("/api/")) {
       return errorResponse(404, "Not found.");
     }
 
@@ -49,8 +60,9 @@ export default {
       return errorResponse(405, "Method not allowed.");
     }
 
+    const queryString = forwardParams.toString();
     const backendRequestUrl = new URL(
-      `${requestUrl.pathname}${requestUrl.search}`,
+      queryString ? `${backendPath}?${queryString}` : backendPath,
       backendUrl,
     );
     const headers = new Headers(request.headers);

@@ -209,6 +209,15 @@ class CoreERPTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(b"".join(response.streaming_content), b"private invoice")
 
+    def test_vercel_blob_storage_missing_blob_raises_file_not_found(self):
+        from vercel.blob import sync as blob
+        from core.storage import VercelBlobStorage
+
+        storage = VercelBlobStorage()
+        with patch("core.storage.blob.get_blob", side_effect=blob.BlobNotFoundError("missing")):
+            with self.assertRaises(FileNotFoundError):
+                storage.open("direct_invoices/missing.pdf", "rb")
+
 
 class HealthCheckTests(TestCase):
     def test_health_check_responds_when_database_is_available(self):

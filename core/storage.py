@@ -9,17 +9,20 @@ class VercelBlobStorage(Storage):
     def _open(self, name, mode="rb"):
         if mode not in ("rb", "r"):
             raise ValueError("Vercel Blob files are read-only through this storage.")
-        return BytesIO(blob.get_blob(name, access="private").body)
+        try:
+            return BytesIO(blob.get_blob(name, access="private").body)
+        except blob.BlobNotFoundError as exc:
+            raise FileNotFoundError(name) from exc
 
     def _save(self, name, content):
-        file_obj = content.file
+        file_obj = getattr(content, "file", content)
         file_obj.seek(0)
         try:
             result = blob.put_blob(
                 name,
                 file_obj,
                 access="private",
-                content_length=content.size,
+                content_length=getattr(content, "size", None),
                 content_type=getattr(content, "content_type", None),
             )
         finally:
