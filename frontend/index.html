@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Echo | Enterprise Resource &amp; 14-Stage Procurement Suite</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- AUTH / LOGIN VIEW -->
+  <section id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+        </div>
+        <div>
+          <h1>Echo Enterprise</h1>
+          <p>ERP &amp; 14-Stage Procurement Management</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="stack-form">
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <input id="login-username" type="text" required autocomplete="username" placeholder="Enter enterprise username" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="Enter password" />
+        </div>
+        <div id="login-error" class="alert alert-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full">Sign In to Workspace</button>
+      </form>
+
+    </div>
+  </section>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-brand">
+          <span class="brand-icon-sm" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+              <path d="M2 17l10 5 10-5"></path>
+              <path d="M2 12l10 5 10-5"></path>
+            </svg>
+          </span>
+          <span class="brand-name">Echo</span>
+        </div>
+        <nav class="main-nav" id="main-nav">
+          <button class="nav-tab" data-module="employees" id="nav-employees">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Employee Master</span>
+          </button>
+          <button class="nav-tab" data-module="purchase" id="nav-purchase">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+            <span>Direct Purchase</span>
+          </button>
+          <button class="nav-tab" data-module="accounting" id="nav-accounting">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+            <span>Accounting &amp; Ledger</span>
+          </button>
+          <button class="nav-tab" data-module="procurement" id="nav-procurement">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+            <span>14-Stage Procurement</span>
+            <span id="nav-proc-lock" class="lock-icon hidden" title="Locked for ADMIN_LITE">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <div class="notif-wrapper" id="notif-wrapper">
+          <button type="button" class="icon-btn" id="notif-toggle-btn" title="Procurement Notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            <span id="notif-badge" class="notif-badge hidden">0</span>
+          </button>
+          <div id="notif-dropdown" class="notif-dropdown hidden">
+            <div class="notif-header">
+              <span>Notifications</span>
+              <button type="button" class="btn-link" id="mark-all-read-btn">Mark all read</button>
+            </div>
+            <div id="notif-list" class="notif-list"></div>
+          </div>
+        </div>
+
+        <div class="user-pill">
+          <div class="user-meta">
+            <span id="header-username" class="user-name">-</span>
+            <span id="header-role" class="role-badge">-</span>
+          </div>
+          <span id="header-dept" class="dept-chip hidden"></span>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="logout-btn">Sign Out</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- MODULE 1: EMPLOYEE MASTER -->
+      <section id="module-employees" class="module-section hidden">
+        <div class="section-header">
+          <div>
+            <h2>Employee Master</h2>
+            <p class="subtitle">Manage enterprise directory, departments, and designations</p>
+          </div>
+          <div class="header-actions" id="emp-admin-actions">
+            <button type="button" class="btn btn-primary" id="new-employee-btn">Add Employee</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <input type="text" id="emp-search" class="input-search" placeholder="Search by ID, name, email, or designation..." />
+            <select id="emp-dept-filter" class="input-select">
+              <option value="">All Departments</option>
+              <option value="IT">IT</option>
+              <option value="Finance">Finance</option>
+              <option value="Procurement">Procurement</option>
+              <option value="Operations">Operations</option>
+              <option value="Warehouse">Warehouse</option>
+              <option value="HR">HR</option>
+            </select>
+            <button type="button" class="btn btn-outline" id="emp-refresh-btn">Refresh</button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Emp ID</th>
+                  <th>Full Name</th>
+                  <th>Email</th>
+                  <th>Department</th>
+                  <th>Designation</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="emp-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODULE 2: DIRECT PURCHASE MODULE -->
+      <section id="module-purchase" class="module-section hidden">
+        <div class="section-header">
+          <div>
+            <h2>Direct Purchase Module</h2>
+            <p class="subtitle">Direct Purchase Orders, Goods Receipts, and Automated PDF Invoice Entry</p>
+          </div>
+          <div class="subtab-bar">
+            <button type="button" class="subtab-btn active" data-subtab="po">Order</button>
+            <button type="button" class="subtab-btn" data-subtab="grn">Goods Received</button>
+            <button type="button" class="subtab-btn" data-subtab="invoice">Supplier Invoice Entry</button>
+          </div>
+        </div>
+
+        <!-- Subtab: PO -->
+        <div id="purchase-subtab-po" class="purchase-subtab">
+          <div class="card">
+            <div class="toolbar">
+              <input type="text" id="dpo-search" class="input-search" placeholder="Search PO number or vendor..." />
+              <button type="button" class="btn btn-primary" id="new-dpo-btn">Create Purchase Order</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>PO Number</th>
+                    <th>Vendor</th>
+                    <th>Dept</th>
+                    <th>Order Date</th>
+                    <th class="text-right">Subtotal</th>
+                    <th class="text-right">Discount</th>
+                    <th class="text-right">Tax</th>
+                    <th class="text-right">Grand Total</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="dpo-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab: GRN -->
+        <div id="purchase-subtab-grn" class="purchase-subtab hidden">
+          <div class="card">
+            <div class="toolbar">
+              <h3 class="card-title">Goods Receipt Notes (GRN)</h3>
+              <button type="button" class="btn btn-primary" id="new-dgrn-btn">Record Goods Receipt</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>GRN Number</th>
+                    <th>PO Number</th>
+                    <th>Vendor</th>
+                    <th>Received Date</th>
+                    <th>Challan</th>
+                    <th>Status</th>
+                    <th>Items Summary</th>
+                  </tr>
+                </thead>
+                <tbody id="dgrn-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab: Supplier Invoice Entry -->
+        <div id="purchase-subtab-invoice" class="purchase-subtab hidden">
+          <div class="grid-2col">
+            <div class="card">
+              <h3 class="card-title">Supplier Invoice Entry &amp; Auto-Parse</h3>
+              <p class="muted-text">Upload a vendor invoice PDF to auto-extract fields and match existing Purchase Orders.</p>
+              <form id="direct-invoice-form" class="stack-form">
+                <div class="pdf-upload-bar">
+                  <input type="file" id="dinv-pdf-file" accept=".pdf" />
+                  <button type="button" class="btn btn-secondary btn-sm" id="dinv-parse-btn">Parse PDF &amp; Match PO</button>
+                </div>
+                <div id="dinv-parse-status" class="alert alert-info hidden"></div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label>Invoice Number</label>
+                    <input type="text" id="dinv-number" required placeholder="e.g. INV-2026-101" />
+                  </div>
+                  <div class="form-group">
+                    <label>Linked Purchase Order</label>
+                    <select id="dinv-po-select">
+                      <option value="">-- Select PO --</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label>Vendor Name</label>
+                    <input type="text" id="dinv-vendor" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Vendor GSTIN</label>
+                    <input type="text" id="dinv-gstin" placeholder="15-char GSTIN" />
+                  </div>
+                </div>
+                <div class="form-row-3">
+                  <div class="form-group">
+                    <label>Invoice Date</label>
+                    <input type="date" id="dinv-date" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Subtotal (INR)</label>
+                    <input type="number" step="0.01" id="dinv-subtotal" required value="0.00" />
+                  </div>
+                  <div class="form-group">
+                    <label>Tax / GST (INR)</label>
+                    <input type="number" step="0.01" id="dinv-tax" required value="0.00" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Grand Total (INR)</label>
+                  <input type="number" step="0.01" id="dinv-total" required value="0.00" />
+                </div>
+                <button type="submit" class="btn btn-primary">Save Supplier Invoice</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3 class="card-title">Recorded Supplier Invoices</h3>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Invoice #</th>
+                      <th>PO #</th>
+                      <th>Vendor</th>
+                      <th class="text-right">Grand Total</th>
+                      <th>Match</th>
+                      <th>Settlement</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dinv-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODULE 3: ACCOUNTING & 3-WAY LEDGER -->
+      <section id="module-accounting" class="module-section hidden">
+        <div class="section-header">
+          <div>
+            <h2>Accounting &amp; 3-Way Reconciliation Ledger</h2>
+            <p class="subtitle">Reconcile PO vs GRN vs Supplier Invoice and record Full, Half, or Partial Vendor Payments</p>
+          </div>
+          <button type="button" class="btn btn-outline" id="acc-refresh-btn">Refresh Ledger</button>
+        </div>
+
+        <div class="kpi-grid" id="acc-kpi-grid"></div>
+
+        <div class="card">
+          <h3 class="card-title">Invoice Reconciliation &amp; Payment Ledger</h3>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Invoice #</th>
+                  <th>PO #</th>
+                  <th>Vendor</th>
+                  <th>GRN Qty (Acc/Rej)</th>
+                  <th class="text-right">PO Total</th>
+                  <th class="text-right">Invoice Total</th>
+                  <th class="text-right">Paid</th>
+                  <th class="text-right">Balance Due</th>
+                  <th>3-Way Status</th>
+                  <th>Settlement</th>
+                  <th class="text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="acc-ledger-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODULE 4: 14-STAGE PROCUREMENT MANAGEMENT SYSTEM -->
+      <section id="module-procurement" class="module-section hidden">
+        <div id="procurement-locked-banner" class="card hidden">
+          <div class="empty-state">
+            <h3>Procurement Module Restricted</h3>
+            <p>Your current role (<code>ADMIN_LITE</code>) only permits access to Employee Master, Direct Purchase, and Accounting.</p>
+          </div>
+        </div>
+
+        <div id="procurement-workspace">
+          <div class="section-header">
+            <div>
+              <h2>14-Stage End-to-End Procurement Management</h2>
+              <p class="subtitle">BPM-orchestrated procurement lifecycle with strict RBAC, landed-cost evaluation, and 3-way matching</p>
+            </div>
+            <div class="subtab-bar" id="proc-subtab-bar">
+              <button type="button" class="subtab-btn active" data-proc-tab="dashboard">BPM &amp; KPIs</button>
+              <button type="button" class="subtab-btn" data-proc-tab="prs">Requisitions &amp; Workflow</button>
+              <button type="button" class="subtab-btn" data-proc-tab="vendors">Vendors &amp; Stock</button>
+              <button type="button" class="subtab-btn" data-proc-tab="reports">Reports &amp; Audit</button>
+              <button type="button" class="subtab-btn hidden" data-proc-tab="users" id="proc-tab-users-btn">User &amp; Role Admin</button>
+            </div>
+          </div>
+
+          <div id="proc-tab-dashboard" class="proc-tab"></div>
+          <div id="proc-tab-prs" class="proc-tab hidden"></div>
+          <div id="proc-tab-vendors" class="proc-tab hidden"></div>
+          <div id="proc-tab-reports" class="proc-tab hidden"></div>
+          <div id="proc-tab-users" class="proc-tab hidden"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-dialog" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="modal-title">Modal</h3>
+        <button type="button" class="icon-btn" id="modal-close-btn" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+  <script src="/procurement.js"></script>
+</body>
+</html>
