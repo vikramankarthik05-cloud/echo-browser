@@ -210,6 +210,14 @@ class CoreERPTests(TestCase):
         self.assertEqual(b"".join(response.streaming_content), b"private invoice")
 
 
+class HealthCheckTests(TestCase):
+    def test_health_check_responds_when_database_is_available(self):
+        response = self.client.get("/healthz/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"ok")
+
+
 class DatabaseResolutionTests(TestCase):
     @patch.dict("os.environ", {"DATABASE_URL": "postgres://erp:secret@db.example/enterprise"}, clear=True)
     def test_database_url_takes_precedence_and_uses_postgresql(self):

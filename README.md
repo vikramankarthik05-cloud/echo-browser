@@ -88,7 +88,7 @@ in the `UserProfile` before granting access.
 4. SQLite (`db.sqlite3`) for local development.
 
 Set `FORCE_SQLITE=1` to choose SQLite explicitly during local development.
-Vercel rejects SQLite and requires `DATABASE_URL`; if a configured local
+Production rejects SQLite and requires `DATABASE_URL`; if a configured local
 database is reachable but its credentials, database name, or driver are
 invalid, startup raises a configuration error rather than silently switching
 to SQLite.
@@ -98,15 +98,15 @@ to SQLite.
 | Variable | Purpose |
 |---|---|
 | `DJANGO_SECRET_KEY` | Required when `DJANGO_DEBUG` is false. Use a private, random value. |
-| `DJANGO_DEBUG` | Defaults to enabled locally and disabled on Vercel. Disable it in production. |
-| `DATABASE_URL` | PostgreSQL connection URL; takes priority over local database detection. |
+| `DJANGO_DEBUG` | Defaults to enabled locally. Disable it in production. |
+| `DATABASE_URL` | Required in production; must be a persistent PostgreSQL URL. |
 | `DATABASE_SSL` | Set to `1`, `true`, or `yes` to require SSL for `DATABASE_URL`. |
 | `FORCE_SQLITE` | Set to `1` to force SQLite instead of database auto-detection locally. |
-| `BLOB_READ_WRITE_TOKEN` | Required on Vercel for durable private invoice and quotation uploads. |
-| `CORS_ALLOWED_ORIGINS` | Optional comma-separated list of exact frontend origins. |
-| `CSRF_TRUSTED_ORIGINS` | Optional comma-separated CSRF trusted origins. |
+| `BLOB_READ_WRITE_TOKEN` | Required in production for durable private invoice and quotation uploads. |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated list of exact allowed frontend origins. |
+| `CSRF_TRUSTED_ORIGINS` | Comma-separated list of exact trusted frontend origins. |
 | `DJANGO_ALLOWED_HOSTS` | Optional comma-separated allowed host names. |
-| `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | Set secure-cookie behavior explicitly when needed. |
+| `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | Default to secure cookies when `DJANGO_DEBUG` is false. |
 | `ECHO_SEED_PASSWORD` | Required by the optional `seed_erp` command; never use a default or example password. |
 
 Keep credentials and tokens in the deployment platform's secret settings or a
@@ -151,49 +151,40 @@ python manage.py makemigrations
 python manage.py migrate
 ```
 
-## Deploy to Vercel
+## Deploy frontend to Vercel
 
-The Django application serves the SPA and API from one Vercel project. Vercel
-detects `manage.py`, uses `erp_project.wsgi.application`, and collects Django
-static files during its build.
+The SPA is a static vanilla JavaScript app in `frontend/`; it has no
+`package.json`, React, Vite, or framework build. Configure the Vercel project
+with **Root Directory** `frontend`, **Framework Preset** `Other`, no build or
+install command, and output directory `.`. `frontend/vercel.json` supplies
+these settings. The `frontend/api/[...path].mjs` function proxies `/api/*` to
+the Render backend so browser session and CSRF cookies remain same-origin.
 
-1. Push this project to a Git repository and import it into Vercel. Set the
-   **Root Directory** to this project directory (the directory containing
-   `manage.py`, `requirements.txt`, and `vercel.json`).
-2. Create a persistent PostgreSQL database, such as a Neon database. Do not
-   use SQLite or a database file under `/tmp` for production. Vercel Functions
-   are pinned to Singapore (`sin1`) to match the available Neon region.
-3. Add these environment variables in the Vercel project settings for the
-   deployment environments you intend to use:
-   - `DATABASE_URL`: the private PostgreSQL connection URL. Use a separate
-     database for Preview deployments if you enable them.
-   - `DJANGO_SECRET_KEY`: a private, randomly generated Django secret. Never
-     commit it or paste it into source files.
-   - `DJANGO_DEBUG`: `False`.
-   - `BLOB_READ_WRITE_TOKEN`: the token from the private Vercel Blob store.
-   - `DJANGO_ALLOWED_HOSTS`: optionally list the Vercel deployment hostname
-     and any custom domain, separated by commas.
-4. Deploy. The Vercel build command runs Django migrations using the
-   configured `DATABASE_URL`; Vercel collects the static files. The app fails
-   clearly if deployed without a persistent PostgreSQL URL instead of
-   silently starting with temporary SQLite.
-5. Create the first administrator using a secure environment connected to the
-   same database, for example by pulling the Vercel environment variables
-   locally with the Vercel CLI and running
-   `python manage.py createsuperuser`. Assign its `UserProfile` role as
-   `ADMIN` in Django admin.
-6. Create and connect a private Vercel Blob store. Uploads are private and are
-   downloaded through an authenticated, role-checked application route.
-   Vercel deployment fails if the token is not configured.
+Set `BACKEND_API_URL` in the Vercel project to the backend's HTTPS origin
+(for example, `https://your-service.onrender.com`; do not include `/api`).
+Do not expose database or storage credentials to the frontend.
 
-Do not share `DATABASE_URL`, `DJANGO_SECRET_KEY`, or storage tokens in chat or
-commit them to Git. A Vercel project must be linked to an authorized Vercel
-account and the required environment variables configured before it can be
-deployed successfully.
+## Deploy backend to Render
 
-The repository also includes `render.yaml` for a separate Render deployment.
-Do not deploy the same branch to both platforms unless each deployment has
-its own correctly configured database and environment.
+The Django API is served by Gunicorn from the repository root. The root
+`render.yaml` configures the Python Web Service, static collection, migration
+pre-deploy command, and `/healthz/` health check. Import the Blueprint from
+the repository in the Render dashboard.
+
+Configure these values in Render without committing them:
+
+- `DATABASE_URL`: a persistent PostgreSQL connection URL.
+- `BLOB_READ_WRITE_TOKEN`: a private Blob token for durable uploads.
+- `DJANGO_SECRET_KEY`: generated by Render through the Blueprint.
+- `DJANGO_DEBUG`: `False`, already set by the Blueprint.
+- `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS`: exact Vercel origin,
+  already set to the current project domain in the Blueprint.
+
+The production settings reject SQLite and require persistent storage rather
+than silently using an ephemeral database or media directory. Keep database
+URLs, Django keys, and Blob tokens in platform secret settings only. After
+deploying, create the first administrator securely against the production
+database with `python manage.py createsuperuser`.
 
 ## Application workflow
 

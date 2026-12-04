@@ -5,6 +5,7 @@ db.sqlite3
 staticfiles/
 media/
 .vercel/
+frontend/dist/
 .env
 .env.*
 !.env.example

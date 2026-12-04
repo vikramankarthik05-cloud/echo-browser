@@ -15,10 +15,10 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 BLOB_READ_WRITE_TOKEN = os.environ.get("BLOB_READ_WRITE_TOKEN", "").strip()
-if IS_VERCEL and not BLOB_READ_WRITE_TOKEN:
-    raise ImproperlyConfigured("Set BLOB_READ_WRITE_TOKEN to persistent private storage before deploying on Vercel.")
-
 DEBUG = os.environ.get("DJANGO_DEBUG", "False" if IS_VERCEL else "True").lower() in ("1", "true", "yes")
+if not DEBUG and not BLOB_READ_WRITE_TOKEN:
+    raise ImproperlyConfigured("Set BLOB_READ_WRITE_TOKEN to persistent private storage in production.")
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
     if not DEBUG:
@@ -49,8 +49,8 @@ def resolve_database_config() -> dict:
       4. SQLite fallback
     """
     force_sqlite = os.environ.get("FORCE_SQLITE", "").lower() in ("1", "true", "yes")
-    if IS_VERCEL and force_sqlite:
-        raise ImproperlyConfigured("FORCE_SQLITE is not supported on Vercel; configure a persistent PostgreSQL DATABASE_URL.")
+    if (IS_VERCEL or not DEBUG) and force_sqlite:
+        raise ImproperlyConfigured("FORCE_SQLITE is not supported on Vercel or in production; configure a persistent PostgreSQL DATABASE_URL.")
     if force_sqlite:
         return {
             "ENGINE": "django.db.backends.sqlite3",
@@ -59,8 +59,8 @@ def resolve_database_config() -> dict:
 
     # 1. DATABASE_URL PostgreSQL
     database_url = os.environ.get("DATABASE_URL", "").strip()
-    if IS_VERCEL and not database_url:
-        raise ImproperlyConfigured("Set DATABASE_URL to a persistent PostgreSQL database before deploying on Vercel.")
+    if (IS_VERCEL or not DEBUG) and not database_url:
+        raise ImproperlyConfigured("Set DATABASE_URL to a persistent PostgreSQL database before deploying in production.")
     if database_url:
         config = dj_database_url.parse(
             database_url,
@@ -255,8 +255,6 @@ if _cors_env:
 else:
     CORS_ALLOWED_ORIGIN_REGEXES = [
         r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
-        r"^https://.*\.vercel\.app$",
-        r"^https://.*\.onrender\.com$",
     ]
 
 CSRF_TRUSTED_ORIGINS = [
@@ -266,8 +264,6 @@ CSRF_TRUSTED_ORIGINS = [
     "http://127.0.0.1:3000",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-    "https://*.vercel.app",
-    "https://*.onrender.com",
 ]
 _csrf_env = os.environ.get("CSRF_TRUSTED_ORIGINS", "").strip()
 if _csrf_env:
@@ -275,7 +271,7 @@ if _csrf_env:
 
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = os.environ.get("SESSION_COOKIE_SAMESITE", "Lax")
-SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "True" if IS_VERCEL else "False").lower() in ("1", "true", "yes")
+SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "True" if not DEBUG else "False").lower() in ("1", "true", "yes")
 CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = os.environ.get("CSRF_COOKIE_SAMESITE", "Lax")
-CSRF_COOKIE_SECURE = os.environ.get("CSRF_COOKIE_SECURE", "True" if IS_VERCEL else "False").lower() in ("1", "true", "yes")
+CSRF_COOKIE_SECURE = os.environ.get("CSRF_COOKIE_SECURE", "True" if not DEBUG else "False").lower() in ("1", "true", "yes")
